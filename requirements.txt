@@ -2,4 +2,4 @@ dash
 pandas
 yfinance
 pytest
-ruff
+ruff==0.11.13
