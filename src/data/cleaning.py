@@ -38,8 +38,9 @@ def clean_prices(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
             f"Valeurs contradictoires, dates écartées : {_dates(conflicts)}."
         )
 
-    # Un prix nul ou négatif est invalide : on le traite comme une valeur absente.
-    df = df.where(df > 0)
+    # Un prix nul, négatif ou infini est invalide : on le traite comme une valeur
+    # absente. (-inf est déjà exclu par df > 0, il reste à exclure +inf.)
+    df = df.where((df > 0) & (df < float("inf")))
 
     # On ne garde que les dates où les trois séries ont une clôture valide.
     incomplete = df.index[df.isna().any(axis=1)]

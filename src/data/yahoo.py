@@ -21,6 +21,8 @@ def download_prices(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
         raise DataError("Yahoo Finance n'a renvoyé aucune donnée.")
 
     # Les colonnes sont du type (champ, ticker) : on garde seulement Close.
+    if "Close" not in raw.columns.get_level_values(0):
+        raise DataError("Yahoo Finance n'a pas renvoyé le champ Close.")
     close = raw["Close"].copy()
 
     # Si les dates ont un fuseau horaire, on les ramène à la date de séance à Paris.

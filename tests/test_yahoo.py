@@ -76,6 +76,16 @@ def test_unknown_ticker_raises(monkeypatch):
         yahoo.get_prices(now="2026-01-07")
 
 
+def test_missing_close_field_raises(monkeypatch):
+    raw = fake_yahoo(
+        {"BNP.PA": [50, 51, 53], "GLE.PA": [40, 39, 39], "^FCHI": [1, 2, 3]}
+    )
+    use_fake(monkeypatch, raw.drop(columns="Close", level=0))
+
+    with pytest.raises(DataError, match="Close"):
+        yahoo.get_prices(now="2026-01-07")
+
+
 def test_empty_answer_raises(monkeypatch):
     use_fake(monkeypatch, pd.DataFrame())
 

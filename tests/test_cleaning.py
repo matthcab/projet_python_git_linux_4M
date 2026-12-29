@@ -87,6 +87,21 @@ def test_non_positive_price_is_removed():
     assert prices.index.strftime("%Y-%m-%d").tolist() == ["2026-01-02", "2026-01-07"]
 
 
+def test_infinite_price_is_removed():
+    raw = make_prices(
+        [
+            ("2026-01-02", 50, 40, 8000),
+            ("2026-01-05", float("inf"), 39, 8040),
+            ("2026-01-06", 53, 39, float("-inf")),
+            ("2026-01-07", 55, 38, 8160),
+        ]
+    )
+    prices, warnings = clean_prices(raw)
+
+    assert prices.index.strftime("%Y-%m-%d").tolist() == ["2026-01-02", "2026-01-07"]
+    assert "2026-01-05" in warnings[0]
+
+
 def test_missing_series_raises():
     raw = load_prices(FIXTURES / "complete.csv").drop(columns="GLE.PA")
 

@@ -47,8 +47,8 @@ Le notebook `notebooks/data_format.ipynb` montre le chargement des trois jeux.
 | Dates dans le désordre | Triées |
 | Doublon identique | Une seule ligne gardée |
 | Doublon contradictoire | Date écartée, avec un avertissement |
-| Prix absent, nul ou négatif | Date écartée pour les trois séries, avec un avertissement |
+| Prix absent, nul, négatif ou infini | Date écartée pour les trois séries, avec un avertissement |
 | Historique qui commence plus d'une semaine trop tard ou finit plus d'une semaine trop tôt | Avertissement « Historique incomplet » |
-| Série manquante, Yahoo Finance indisponible ou moins de deux dates communes | `DataError` : le dashboard affiche l'erreur et masque les résultats |
+| Série manquante, champ `Close` absent, Yahoo Finance indisponible ou moins de deux dates communes | `DataError` : le dashboard affiche l'erreur et masque les résultats |
 
 Le notebook `notebooks/data_cleaning.ipynb` montre ces cas, puis un vrai appel à Yahoo Finance.
