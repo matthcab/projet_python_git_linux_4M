@@ -40,7 +40,7 @@ def test_get_prices(monkeypatch):
             }
         ),
     )
-    prices, warnings = yahoo.get_prices(months=1, today="2026-01-07")
+    prices, warnings = yahoo.get_prices(months=1, now="2026-01-07")
 
     assert calls["auto_adjust"] is False
     assert list(prices.columns) == TICKERS
@@ -73,18 +73,38 @@ def test_unknown_ticker_raises(monkeypatch):
     )
 
     with pytest.raises(DataError, match="GLE.PA"):
-        yahoo.get_prices(today="2026-01-07")
+        yahoo.get_prices(now="2026-01-07")
 
 
 def test_empty_answer_raises(monkeypatch):
     use_fake(monkeypatch, pd.DataFrame())
 
     with pytest.raises(DataError, match="aucune donnée"):
-        yahoo.get_prices(today="2026-01-07")
+        yahoo.get_prices(now="2026-01-07")
 
 
 def test_network_error_raises(monkeypatch):
     use_fake(monkeypatch, ConnectionError("pas de réseau"))
 
     with pytest.raises(DataError, match="indisponible"):
-        yahoo.get_prices(today="2026-01-07")
+        yahoo.get_prices(now="2026-01-07")
+
+
+def test_today_excluded_before_close():
+    # À 15h, la séance du 7 janvier est en cours : on s'arrête au 6.
+    end = yahoo.session_end(pd.Timestamp("2026-01-07 15:00"))
+    assert end == pd.Timestamp("2026-01-07")
+
+
+def test_today_included_after_close(monkeypatch):
+    # À 18h30, la séance du 7 janvier est terminée : on la garde.
+    calls = use_fake(
+        monkeypatch,
+        fake_yahoo(
+            {"BNP.PA": [50, 51, 53], "GLE.PA": [40, 39, 39], "^FCHI": [1, 2, 3]}
+        ),
+    )
+    yahoo.get_prices(now="2026-01-07 18:30")
+
+    # yfinance exclut la date `end`, donc end = 8 janvier pour inclure le 7.
+    assert calls["end"] == pd.Timestamp("2026-01-08")

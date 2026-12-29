@@ -37,7 +37,7 @@ Le notebook `notebooks/data_format.ipynb` montre le chargement des trois jeux.
 `get_prices()` dans `src/data/yahoo.py` récupère les données réelles :
 
 - Source : Yahoo Finance avec `yfinance`. On prend des clôtures quotidiennes `Close` avec `auto_adjust=False`, donc **hors dividendes**.
-- Période : 12 mois calendaires jusqu'à la veille. La séance du jour est exclue car elle peut être en cours.
+- Période : 12 mois calendaires jusqu'à la dernière séance terminée. Avant 18h (heure de Paris), la séance du jour est exclue car elle peut être en cours. À partir de 18h, elle est incluse.
 - Les dates sont ramenées à la date de séance à Paris.
 
 `clean_prices()` dans `src/data/cleaning.py` applique ensuite ces règles :
