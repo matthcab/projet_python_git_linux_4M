@@ -42,7 +42,7 @@ def test_rejects_too_short_window(rows):
 def test_rejects_invalid_closes(invalid):
     prices = load_prices(FIXTURES / "complete.csv")
     prices.iloc[1, 0] = invalid
-    with pytest.raises(ValueError, match="Clôtures"):
+    with pytest.raises(ValueError, match="clôtures"):
         calculate_metrics(prices)
 
 
