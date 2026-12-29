@@ -31,3 +31,24 @@ Les jeux d'exemple sont dans `tests/fixtures/`. Ils contiennent des données fic
 | `empty.csv` | Seulement l'en-tête, aucune donnée. |
 
 Le notebook `notebooks/data_format.ipynb` montre le chargement des trois jeux.
+
+## Récupération et nettoyage
+
+`get_prices()` dans `src/data/yahoo.py` récupère les données réelles :
+
+- Source : Yahoo Finance avec `yfinance`. On prend des clôtures quotidiennes `Close` avec `auto_adjust=False`, donc **hors dividendes**.
+- Période : 12 mois calendaires jusqu'à la dernière séance terminée. Avant 18h (heure de Paris), la séance du jour est exclue car elle peut être en cours. À partir de 18h, elle est incluse.
+- Les dates sont ramenées à la date de séance à Paris.
+
+`clean_prices()` dans `src/data/cleaning.py` applique ensuite ces règles :
+
+| Cas | Traitement |
+|---|---|
+| Dates dans le désordre | Triées |
+| Doublon identique | Une seule ligne gardée |
+| Doublon contradictoire | Date écartée, avec un avertissement |
+| Prix absent, nul, négatif ou infini | Date écartée pour les trois séries, avec un avertissement |
+| Historique qui commence plus d'une semaine trop tard ou finit plus d'une semaine trop tôt | Avertissement « Historique incomplet » |
+| Série manquante, champ `Close` absent, Yahoo Finance indisponible ou moins de deux dates communes | `DataError` : le dashboard affiche l'erreur et masque les résultats |
+
+Le notebook `notebooks/data_cleaning.ipynb` montre ces cas, puis un vrai appel à Yahoo Finance.
