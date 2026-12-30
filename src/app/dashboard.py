@@ -22,6 +22,19 @@ WARNING = {
     "padding": "8px 12px",
     "borderRadius": "6px",
 }
+DEMO = {
+    "background": "#DBEAFE",
+    "color": "#1E40AF",
+    "padding": "8px 12px",
+    "borderRadius": "6px",
+    "fontWeight": "600",
+}
+ERROR = {
+    "background": "#FEE2E2",
+    "color": "#991B1B",
+    "padding": "16px",
+    "borderRadius": "8px",
+}
 KPI_ROW = {"display": "flex", "gap": "16px", "margin": "24px 0"}
 CARD = {
     "flex": "1",
@@ -36,7 +49,8 @@ def make_figure(prices: pd.DataFrame, metrics: Metrics) -> go.Figure:
     """Graphique base 100 des trois séries, l'indice en pointillés."""
     figure = go.Figure()
     for ticker, name in NAMES.items():
-        # Au survol : cours (ou niveau) et rendement depuis la séance précédente. Le premier rendement n'existe pas : on affiche un tiret à la place.
+        # Au survol : cours (ou niveau) et rendement depuis la séance précédente.
+        # Le premier rendement n'existe pas : on affiche un tiret à la place.
         hover_data = [
             [
                 f"{price:.2f} {UNITS[ticker]}",
@@ -73,7 +87,8 @@ def make_figure(prices: pd.DataFrame, metrics: Metrics) -> go.Figure:
         legend={"orientation": "h", "y": -0.15},
         margin={"l": 60, "r": 50, "t": 60, "b": 40},
     )
-    # Dates sans heures, et sans les week-ends (pas de séance). Sur une période très courte, on affiche une étiquette par séance, la dernière comprise.
+    # Dates sans heures, et sans les week-ends (pas de séance). Sur une période
+    # très courte, on affiche une étiquette par séance, la dernière comprise.
     short = len(prices) < 15
     figure.update_xaxes(
         tickformat="%d/%m/%Y",
@@ -116,26 +131,36 @@ def make_kpis(metrics: Metrics) -> list[html.Div]:
     return cards
 
 
-def build_layout(
-    prices: pd.DataFrame, metrics: Metrics, source: str, warnings: list[str]
-) -> html.Div:
-    """Assemble la page : contexte, avertissements, indicateurs et graphique."""
+def build_results(
+    prices: pd.DataFrame,
+    metrics: Metrics,
+    source: str,
+    warnings: list[str],
+    demo: bool = False,
+) -> list:
+    """Résultats de la période : contexte, avertissements, indicateurs, graphique."""
     start, end = prices.index[0], prices.index[-1]
     context = (
         f"Source : {source} · Fréquence : quotidienne · "
         f"Période : {start:%d/%m/%Y} → {end:%d/%m/%Y} ({len(prices)} séances) · "
         "Hors dividendes"
     )
-    return html.Div(
-        [
-            html.H1(
-                "MarketPulse : BNP Paribas et Société Générale face au CAC 40",
-                style={"fontSize": "26px", "marginBottom": "4px"},
-            ),
-            html.P(context, id="context", style=CONTEXT),
-            html.Div([html.P(w, style=WARNING) for w in warnings], id="warnings"),
-            html.Div(make_kpis(metrics), id="kpis", style=KPI_ROW),
-            dcc.Graph(id="base100-chart", figure=make_figure(prices, metrics)),
-        ],
-        style=PAGE,
-    )
+    banner = [html.P("Mode démo : données fictives", id="demo", style=DEMO)]
+    return [
+        *(banner if demo else []),
+        html.P(context, id="context", style=CONTEXT),
+        html.Div([html.P(w, style=WARNING) for w in warnings], id="warnings"),
+        html.Div(make_kpis(metrics), id="kpis", style=KPI_ROW),
+        dcc.Graph(id="base100-chart", figure=make_figure(prices, metrics)),
+    ]
+
+
+def build_error(message: str) -> list:
+    """Message d'erreur seul : aucun ancien chiffre ne reste affiché."""
+    return [
+        html.Div(
+            [html.Strong("Impossible d'afficher les résultats. "), message],
+            id="error",
+            style=ERROR,
+        )
+    ]
