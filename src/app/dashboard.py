@@ -11,7 +11,6 @@ NAMES = {"BNP.PA": "BNP Paribas", "GLE.PA": "Société Générale", "^FCHI": "CA
 UNITS = {"BNP.PA": "€", "GLE.PA": "€", "^FCHI": "points"}
 COLORS = {"BNP.PA": "#00915A", "GLE.PA": "#E2001A", "^FCHI": "#6B7280"}
 INDEX = "^FCHI"
-ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 # Styles de la page, gardés ici pour rester simples.
 FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
@@ -37,10 +36,14 @@ def make_figure(prices: pd.DataFrame, metrics: Metrics) -> go.Figure:
     """Graphique base 100 des trois séries, l'indice en pointillés."""
     figure = go.Figure()
     for ticker, name in NAMES.items():
-        # Au survol : date, cours (ou niveau) et rendement depuis la veille.
-        hover_data = pd.concat(
-            [prices[ticker], metrics.returns_pct[ticker]], axis=1
-        ).to_numpy()
+        # Au survol : cours (ou niveau) et rendement depuis la séance précédente. Le premier rendement n'existe pas : on affiche un tiret à la place.
+        hover_data = [
+            [
+                f"{price:.2f} {UNITS[ticker]}",
+                "—" if pd.isna(ret) else f"{ret:+.2f} %",
+            ]
+            for price, ret in zip(prices[ticker], metrics.returns_pct[ticker])
+        ]
         figure.add_trace(
             go.Scatter(
                 x=metrics.base100.index,
@@ -54,8 +57,8 @@ def make_figure(prices: pd.DataFrame, metrics: Metrics) -> go.Figure:
                 },
                 customdata=hover_data,
                 hovertemplate=(
-                    f"Cours : %{{customdata[0]:.2f}} {UNITS[ticker]}<br>"
-                    "Rendement : %{customdata[1]:+.2f} %<br>"
+                    "Cours : %{customdata[0]}<br>"
+                    "Rendement depuis la séance précédente : %{customdata[1]}<br>"
                     "Base 100 : %{y:.2f}"
                     f"<extra>{name}</extra>"
                 ),
@@ -68,14 +71,16 @@ def make_figure(prices: pd.DataFrame, metrics: Metrics) -> go.Figure:
         yaxis_title="Base 100 (100 = première date de la période)",
         hovermode="x unified",
         legend={"orientation": "h", "y": -0.15},
-        margin={"l": 60, "r": 20, "t": 60, "b": 40},
+        margin={"l": 60, "r": 50, "t": 60, "b": 40},
     )
-    # Dates sans heures, et sans les week-ends (pas de séance). Sur une période très courte, on force une graduation par jour pour éviter les doublons.
+    # Dates sans heures, et sans les week-ends (pas de séance). Sur une période très courte, on affiche une étiquette par séance, la dernière comprise.
+    short = len(prices) < 15
     figure.update_xaxes(
         tickformat="%d/%m/%Y",
         hoverformat="%d/%m/%Y",
         rangebreaks=[{"bounds": ["sat", "mon"]}],
-        dtick=ONE_DAY_MS if len(prices) < 15 else None,
+        tickvals=list(prices.index) if short else None,
+        ticklabeloverflow="allow",
     )
     return figure
 

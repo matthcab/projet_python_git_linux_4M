@@ -42,3 +42,12 @@ def test_app_starts_with_sample_data():
     app = create_app()
 
     assert "Données fictives" in str(app.layout)
+
+
+def test_first_return_is_a_dash_not_nan(sample):
+    prices, metrics = sample
+    figure = make_figure(prices, metrics)
+
+    # Le premier rendement n'existe pas : on affiche un tiret, pas « NaN ».
+    assert all(trace.customdata[0][1] == "—" for trace in figure.data)
+    assert figure.data[0].customdata[1][1] == "+2.00 %"
